@@ -1,5 +1,97 @@
 
 {
+/* ===== 程式產生的 Mixamo 骨架動作（不需要下載動作檔） =====
+ * Poses are rotations in the character's bind (T-pose) frame, degrees [x,y,z] applied Z→Y→X.
+ * Character faces +Z, its left is +X. Right-side values are mirrored from the left unless given.
+ * Conventions (bind frame): arm lower = z (L −, R +); arm swing fwd = x −; elbow bend fwd = y (L −, R +);
+ * thigh fwd = x −; knee bend = x +; spine lean fwd = x +; twist = y.
+ */
+const MIXANIM=(()=>{
+const D=Math.PI/180;
+const B={hips:'Hips',sp:'Spine',sp1:'Spine1',sp2:'Spine2',neck:'Neck',head:'Head',
+  shL:'LeftShoulder',armL:'LeftArm',foreL:'LeftForeArm',handL:'LeftHand',shR:'RightShoulder',armR:'RightArm',foreR:'RightForeArm',handR:'RightHand',
+  upL:'LeftUpLeg',legL:'LeftLeg',footL:'LeftFoot',upR:'RightUpLeg',legR:'RightLeg',footR:'RightFoot'};
+const FING=['Index','Middle','Ring','Pinky'];
+const mir=v=>[v[0],-v[1],-v[2]];
+// expand a pose: L-keys auto-mirror to R unless the R key is given; 'fist' curls fingers
+function full(p){const o={};for(const k in p)o[k]=p[k];
+  for(const k in p){if(k.endsWith('L')){const r=k.slice(0,-1)+'R';if(!(r in p))o[r]=mir(p[k])}}
+  return o}
+const ARMDOWN=-72;
+const relax={armL:[0,0,ARMDOWN],foreL:[0,-14,0],handL:[0,0,-6],upL:[0,0,1.5],legL:[2,0,0],sp:[2,0,0],fist:.25};
+const guard={hips:[0,0,0,-.05],sp:[6,8,0],sp1:[4,6,0],sp2:[2,4,0],neck:[-4,-8,0],head:[-4,-6,0],
+  armL:[-42,-10,-60],foreL:[0,-118,0],handL:[0,0,-10],armR:[-38,10,64],foreR:[0,122,0],handR:[0,0,10],
+  upL:[-20,-6,4],legL:[30,0,0],footL:[-10,0,0],upR:[10,10,-5],legR:[24,0,0],footR:[-12,0,0],fist:1};
+function lerpPose(a,b,t){const o={};const ks=new Set([...Object.keys(a),...Object.keys(b)]);for(const k of ks){const x=a[k],y=b[k];
+  if(typeof x==='number'||typeof y==='number'){o[k]=(x||0)+((y||0)-(x||0))*t;continue}
+  const u=x||[0,0,0,0],v=y||[0,0,0,0];o[k]=u.map((n,i)=>n+((v[i]||0)-n)*t);if(v.length>u.length)o[k].push(...v.slice(u.length))}return o}
+function add(a,b){const o=Object.assign({},a);for(const k in b){if(typeof b[k]==='number'){o[k]=(o[k]||0)+b[k];continue}const u=o[k]||[0,0,0,0];o[k]=b[k].map((n,i)=>n+(u[i]||0));if(u.length>b[k].length)o[k].push(...u.slice(b[k].length))}return o}
+const cyc=(n,f)=>[...Array(n+1)].map((_,i)=>f(i/n));
+// ---- clip definitions: [ [time, pose], ... ] ----
+const LIB={
+ Idle:{dur:2.4,loop:1,keys:cyc(8,t=>{const s=Math.sin(t*2*Math.PI);return[t*2.4,add(guard,{sp2:[s*1.6,0,0],neck:[-s,0,0],armL:[s*2,0,0],armR:[s*2,0,0],hips:[0,0,0,s*.012]})]})},
+ Run:{dur:.72,loop:1,keys:cyc(8,t=>{const a=Math.sin(t*2*Math.PI),c=Math.cos(t*2*Math.PI),b=Math.abs(Math.sin(t*2*Math.PI));
+  return[t*.72,{hips:[0,a*6,0,-.02+b*.05],sp:[12,-a*7,0],sp1:[3,-a*4,0],neck:[-8,a*5,0],head:[-4,a*4,0],
+   upL:[-a*38-8,0,3],legL:[Math.max(0,c)*70+12,0,0],footL:[a*12-6,0,0],upR:[a*38-8,0,-3],legR:[Math.max(0,-c)*70+12,0,0],footR:[-a*12-6,0,0],
+   armL:[a*42,0,-74],foreL:[0,-92,0],armR:[-a*42,0,74],foreR:[0,92,0],fist:.8}]})},
+ Walk:{dur:1.1,loop:1,keys:cyc(8,t=>{const a=Math.sin(t*2*Math.PI),c=Math.cos(t*2*Math.PI),b=Math.abs(Math.sin(t*2*Math.PI));
+  return[t*1.1,{hips:[0,a*4,0,b*.02],sp:[3,-a*3,0],neck:[-2,a*2,0],
+   upL:[-a*24,0,2],legL:[Math.max(0,c)*42+4,0,0],footL:[a*8,0,0],upR:[a*24,0,-2],legR:[Math.max(0,-c)*42+4,0,0],footR:[-a*8,0,0],
+   armL:[a*20,0,ARMDOWN],foreL:[0,-18-Math.max(0,a)*12,0],armR:[-a*20,0,-ARMDOWN],foreR:[0,18+Math.max(0,-a)*12,0],fist:.25}]})},
+ Stand:{dur:3,loop:1,keys:cyc(6,t=>{const s=Math.sin(t*2*Math.PI);return[t*3,add(relax,{sp2:[s*1.2,0,0],head:[0,s*4,0]})]})},
+ Panic:{dur:.6,loop:1,keys:cyc(8,t=>{const a=Math.sin(t*2*Math.PI),c=Math.cos(t*2*Math.PI),b=Math.abs(Math.sin(t*2*Math.PI));
+  return[t*.6,{hips:[0,a*6,0,b*.05],sp:[16,-a*6,0],neck:[-14,0,0],head:[-6,a*10,0],
+   upL:[-a*40-6,0,3],legL:[Math.max(0,c)*72+12,0,0],upR:[a*40-6,0,-3],legR:[Math.max(0,-c)*72+12,0,0],
+   armL:[-60+a*16,-30,-40],foreL:[0,-120,0],armR:[-60-a*16,30,40],foreR:[0,120,0],fist:.4}]})},
+ Cower:{dur:1.2,loop:1,keys:cyc(4,t=>{const s=Math.sin(t*2*Math.PI);return[t*1.2,{hips:[0,0,0,-.38],sp:[34+s*2,0,0],sp1:[12,0,0],neck:[18,0,0],head:[10,0,0],
+   upL:[-82,-8,8],legL:[120,0,0],footL:[-24,0,0],upR:[-82,8,-8],legR:[120,0,0],footR:[-24,0,0],
+   armL:[-80,-40,-30],foreL:[0,-140,0],armR:[-80,40,30],foreR:[0,140,0],fist:.6}]})},
+ Jump:{dur:.66,loop:1,keys:[[0,add(guard,{upL:[-40,0,4],legL:[70,0,0],upR:[-10,0,-4],legR:[60,0,0],armL:[-30,0,-30],armR:[-30,0,30],foreL:[0,-60,0],foreR:[0,60,0]})],
+  [.33,add(guard,{upL:[-55,0,4],legL:[90,0,0],upR:[-20,0,-4],legR:[80,0,0],armL:[-36,0,-24],armR:[-36,0,24],foreL:[0,-50,0],foreR:[0,50,0]})],
+  [.66,add(guard,{upL:[-40,0,4],legL:[70,0,0],upR:[-10,0,-4],legR:[60,0,0],armL:[-30,0,-30],armR:[-30,0,30],foreL:[0,-60,0],foreR:[0,60,0]})]]},
+ // right cross
+ Attack1:{dur:.53,loop:0,keys:[[0,guard],[.07,add(guard,{sp:[0,-6,0]})],[.15,add(guard,{sp:[4,28,0],sp1:[2,14,0],armR:[-50,-6,10],foreR:[0,-112,0],upR:[0,6,0],footR:[0,0,0]})],[.3,add(guard,{sp:[4,24,0],sp1:[2,12,0],armR:[-46,-6,12],foreR:[0,-104,0]})],[.53,guard]]},
+ // left straight
+ Attack2:{dur:.53,loop:0,keys:[[0,guard],[.08,add(guard,{sp:[0,10,0]})],[.16,add(guard,{sp:[4,-26,0],sp1:[2,-12,0],armL:[-50,6,-12],foreL:[0,108,0],upL:[-6,0,0]})],[.3,add(guard,{sp:[4,-22,0],sp1:[2,-10,0],armL:[-46,6,-10],foreL:[0,100,0]})],[.53,guard]]},
+ // right front kick
+ Attack3:{dur:.53,loop:0,keys:[[0,guard],[.1,add(guard,{upR:[-70,0,0],legR:[90,0,0],sp:[-6,0,0]})],[.2,add(guard,{upR:[-96,0,0],legR:[4,0,0],footR:[30,0,0],sp:[-14,0,0],upL:[10,0,0],legL:[10,0,0]})],[.34,add(guard,{upR:[-80,0,0],legR:[40,0,0],sp:[-10,0,0]})],[.53,guard]]},
+ Guard:{dur:.53,loop:1,keys:[[0,add(guard,{armL:[-6,-10,-10],foreL:[0,-20,0],armR:[-4,10,8],foreR:[0,26,0],sp:[8,0,0],neck:[8,0,0]})],[.53,add(guard,{armL:[-6,-10,-10],foreL:[0,-20,0],armR:[-4,10,8],foreR:[0,26,0],sp:[8,0,0],neck:[8,0,0]})]]},
+ Channel:{dur:.83,loop:1,keys:cyc(4,t=>{const s=Math.sin(t*2*Math.PI);return[t*.83,{hips:[0,0,0,-.04],sp:[-8,0,0],neck:[-14,0,0],head:[-10,0,0],
+  armL:[-70+s*4,-10,-30],foreL:[0,-10,0],handL:[0,0,20],armR:[-70-s*4,10,30],foreR:[0,10,0],handR:[0,0,-20],upL:[-6,0,6],legL:[10,0,0],upR:[-6,0,-6],legR:[10,0,0],fist:0}]})},
+ Down:{dur:1,loop:1,keys:[[0,{hips:[0,0,0,0],sp:[0,0,0],armL:[0,0,-40],armR:[0,0,40],upL:[0,0,8],upR:[0,0,-8],legL:[8,0,0],legR:[14,0,0],fist:.3}],[1,{hips:[0,0,0,0],sp:[0,0,0],armL:[0,0,-40],armR:[0,0,40],upL:[0,0,8],upR:[0,0,-8],legL:[8,0,0],legR:[14,0,0],fist:.3}]]}
+};
+function boneMap(root){const m={};root.traverse(o=>{if(!o.isBone)return;const n=o.name.replace(/^mixamorig\d*[:_]?/,'');if(!m[n])m[n]=o});return m}
+function build(root){
+  const bones=boneMap(root);if(!bones.Hips)return[];
+  root.updateMatrixWorld(true);
+  const info={};const rootQ=new T.Quaternion();root.getWorldQuaternion(rootQ);const rootInv=rootQ.clone().invert();
+  for(const n in bones){const b=bones[n];const pw=new T.Quaternion();if(b.parent)b.parent.getWorldQuaternion(pw);pw.premultiply(rootInv);
+    info[n]={b,bind:b.quaternion.clone(),pw,pwi:pw.clone().invert(),pos:b.position.clone()}}
+  const hipsH=Math.abs(info.Hips.pos.y)||1;
+  // size of the whole character in hips-local units, for vertical offsets given in metres of a 1.8 m figure
+  const box=new T.Box3().setFromObject(root),hgt=box.getSize(new T.Vector3()).y||1;const sc=new T.Vector3();info.Hips.b.parent.getWorldScale(sc);const unit=1/(1.8*(sc.y||1))*hgt/ (hgt||1);
+  const e=new T.Euler(),q=new T.Quaternion(),tmp=new T.Quaternion();
+  function local(n,deg){const I=info[n];e.set(deg[0]*D,deg[1]*D,deg[2]*D,'XYZ');q.setFromEuler(e);
+    tmp.copy(I.pwi).multiply(q).multiply(I.pw).multiply(I.bind);return tmp}
+  const clips=[];
+  const hipsY0=info.Hips.pos.y;const hipsScale=(()=>{const w=new T.Vector3();info.Hips.b.getWorldPosition(w);const r=new T.Vector3();root.getWorldPosition(r);const hw=Math.max(.001,w.y-r.y);return hipsY0/hw})(); // local units per world unit
+  const bh=box.getSize(new T.Vector3()).y;const perMetre=hipsScale*bh/1.8;
+  for(const name in LIB){const L=LIB[name];const tracks=[];const series={};
+    for(const [t,p0] of L.keys){const p=full(p0);
+      for(const k in B){const bn=B[k];if(!info[bn])continue;const v=p[k];const deg=v?[v[0],v[1],v[2]]:[0,0,0];
+        // bones not mentioned stay at bind
+        const lq=local(bn,deg);(series[bn]=series[bn]||{t:[],v:[]}).t.push(t);series[bn].v.push(lq.x,lq.y,lq.z,lq.w)}
+      const f=p.fist||0;
+      for(const side of['Left','Right'])for(const fg of FING)for(let j=1;j<=3;j++){const bn=side+'Hand'+fg+j;if(!info[bn])continue;
+        const ang=f*(j===1?62:j===2?80:55);const lq=local(bn,side==='Left'?[0,0,-ang]:[0,0,ang]);(series[bn]=series[bn]||{t:[],v:[]}).t.push(t);series[bn].v.push(lq.x,lq.y,lq.z,lq.w)}
+      const hy=(p.hips&&p.hips[3])||0;(series.__hp=series.__hp||{t:[],v:[]}).t.push(t);series.__hp.v.push(info.Hips.pos.x,hipsY0+hy*perMetre,info.Hips.pos.z)}
+    for(const bn in series){if(bn==='__hp')continue;tracks.push(new T.QuaternionKeyframeTrack(info[bn].b.name+'.quaternion',series[bn].t,series[bn].v))}
+    tracks.push(new T.VectorKeyframeTrack(info.Hips.b.name+'.position',series.__hp.t,series.__hp.v));
+    const clip=new T.AnimationClip(name,L.dur,tracks);clip.userData={loop:!!L.loop};clips.push(clip)}
+  return clips}
+return {build,LIB};
+})();
+
 const $=id=>document.getElementById(id);
 const T=THREE,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[(Math.random()*a.length)|0];
 const ROADS=[-50,50],EDGE=147,EXIT=152,ROUND_T=240;
@@ -1534,16 +1626,49 @@ const Art=(()=>{
  // Genuine skeletal GLB test model, same rig temporarily used for the two identities.
  const mixers=[];
  function mountFighter(f,g){
-  const model=g.scene;const height=f.team==='h'?1.9:2.3;const holder=new T.Group();holder.add(normalize(model,height/f.g.scale.y));f.g.add(holder);
+  const model=g.scene;const mixa=!g.animations.some(a=>a.name==='Idle');const height=mixa?(f.team==='h'?1.9:2.05):(f.team==='h'?1.9:2.3);
+  if(mixa){g.animations=MIXANIM.build(model);model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const fix=m=>{m=m.clone();m.metalness=0;m.roughness=Math.max(.55,m.roughness??.7);return m};o.material=Array.isArray(o.material)?o.material.map(fix):fix(o.material)}})}const holder=new T.Group();if(mixa){holder.add(model);normBones(model,height/f.g.scale.y)}else holder.add(normalize(model,height/f.g.scale.y));f.g.add(holder);
   for(const child of f.g.children)if(child!==holder)child.visible=false;
   model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;
-   if(f.team==='v'){const recolor=m=>{let x=m.clone();if(/armor/i.test(m.name))x.color.set(0x7f4939);if(/identity/i.test(m.name))x.color.set(0xf04822);return x};o.material=Array.isArray(o.material)?o.material.map(recolor):recolor(o.material)}
+   if(f.team==='v'&&!mixa){const recolor=m=>{let x=m.clone();if(/armor/i.test(m.name))x.color.set(0x7f4939);if(/identity/i.test(m.name))x.color.set(0xf04822);return x};o.material=Array.isArray(o.material)?o.material.map(recolor):recolor(o.material)}
   });
   const mixer=new T.AnimationMixer(model),actions={};for(const clip of g.animations)actions[clip.name]=mixer.clipAction(clip);
   mixers.push({f,mixer,actions,active:null,holder});stats.modelClips=g.animations.map(a=>a.name);stats.characterReady=mixers.length===2;
  }
  // Load separately to avoid sharing Skeleton transforms between players.
- model('fighter',g=>mountFighter(F.h,g));model('fighter',g=>mountFighter(F.v,g));
+ const hasBin=k=>!!(window.URBAN_BIN&&window.URBAN_BIN[k]);
+ model(hasBin('hero')?'hero':'fighter',g=>mountFighter(F.h,g));model(hasBin('villain')?'villain':'fighter',g=>mountFighter(F.v,g));
+ /* realistic citizens (Mixamo models, generated clips): the nearest few people get a full skinned body, the rest keep the light figure */
+ const civTpl=[];const REAL_MAX=10,REAL_R=42;
+ function normBones(obj,height){obj.updateMatrixWorld(true);const bn={};obj.traverse(o=>{if(o.isBone){const n=o.name.replace(/^mixamorig\d*[:_]?/,'');if(!bn[n])bn[n]=o}});
+  const wy=n=>{const v=new T.Vector3();bn[n].getWorldPosition(v);return v};if(!bn.HeadTop_End||!bn.Hips)return normalize(obj,height);
+  const top=wy('HeadTop_End').y,bot=Math.min(...['LeftToe_End','RightToe_End','LeftToeBase','RightToeBase'].filter(n=>bn[n]).map(n=>wy(n).y));
+  const s=height/Math.max(.001,top-bot);obj.scale.multiplyScalar(s);obj.updateMatrixWorld(true);const hp=wy('Hips'),b2=Math.min(...['LeftToe_End','RightToe_End','LeftToeBase','RightToeBase'].filter(n=>bn[n]).map(n=>wy(n).y));
+  const par=obj.parent;const off=new T.Vector3(hp.x,b2-.025*height/1.75,hp.z);if(par){par.updateMatrixWorld(true);const pinv=new T.Matrix4().copy(par.matrixWorld).invert();const o0=new T.Vector3().setFromMatrixPosition(par.matrixWorld);off.sub(o0)}
+  obj.position.x-=off.x;obj.position.y-=off.y;obj.position.z-=off.z;return obj}
+ function cloneSkinned(src){const cl=src.clone(true);const a=[],b=[];src.traverse(o=>a.push(o));cl.traverse(o=>b.push(o));
+  for(let i=0;i<a.length;i++){const s0=a[i],c0=b[i];if(!s0.isSkinnedMesh)continue;const bones=s0.skeleton.bones.map(x=>b[a.indexOf(x)]);c0.bind(new T.Skeleton(bones,s0.skeleton.boneInverses),s0.bindMatrix)}return cl}
+ for(let i=0;i<8;i++)if(hasBin('civ'+i))model('civ'+i,g=>{const sc=g.scene;sc.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=false;const fix=m=>{m=m.clone();m.metalness=0;m.roughness=Math.max(.6,m.roughness??.8);return m};o.material=Array.isArray(o.material)?o.material.map(fix):fix(o.material)}});
+   const clips=MIXANIM.build(sc);civTpl.push({sc,clips});stats.realCivTemplates=civTpl.length});
+ function realFor(c,i){if(c.real!==undefined)return c.real;if(!civTpl.length)return null;const tp=civTpl[(c.tplI??(c.tplI=(Math.random()*civTpl.length)|0))%civTpl.length];
+  const m=cloneSkinned(tp.sc);const h=1.62+Math.random()*.2;const holder=new T.Group();holder.add(m);normBones(m,h);holder.visible=false;c.bod.add(holder);
+  const mixer=new T.AnimationMixer(m),acts={};for(const cl of tp.clips)acts[cl.name]=mixer.clipAction(cl);c.real={holder,mixer,acts,cur:null};return c.real}
+ let realT=0,realSet=new Set();
+ function updRealCivs(dt){if(!civTpl.length)return;realT-=dt;
+  if(realT<=0){realT=.35;const cp=cam.position;const cand=[];for(const c of civs){if(c.st==='gone')continue;const d=c.g.position.distanceToSquared(cp);if(d<REAL_R*REAL_R&&c.g.visible!==false)cand.push([d,c])}
+   cand.sort((x,y)=>x[0]-y[0]);const next=new Set(cand.slice(0,REAL_MAX).map(x=>x[1]));
+   for(const c of realSet)if(!next.has(c)&&c.real){c.real.holder.visible=false}
+   realSet=next}
+  for(const c of realSet){const r=realFor(c);if(!r)continue;r.holder.visible=true;
+   for(const ch of c.bod.children)if(ch!==r.holder)ch.visible=false;
+   const st=c.st,mv=c.mv||0;let k='Stand',ts=1;
+   if(st==='hurt'||st==='dead')k='Down';
+   else if(st==='held'||st==='danger'||st==='coerced'&&mv<.25)k='Cower';
+   else if(mv>.25){if(st==='walk'){k=mv>2.4?'Run':'Walk';ts=k==='Walk'?Math.max(.6,Math.min(1.6,mv/1.35)):Math.max(.7,mv/4.5)}else{k='Panic';ts=Math.max(.8,mv/4.2)}}
+   else if(st==='panic')k='Cower';
+   const a=r.acts[k];if(a&&a!==r.cur){if(r.cur)r.cur.fadeOut(.2);a.reset().fadeIn(.2).play();r.cur=a}if(a)a.timeScale=ts;r.mixer.update(dt)}
+ }
+ window.__realCivs=()=>realSet.size;
  const broadleaf=new T.IcosahedronGeometry(2.25,1),leafMat=std(0x4f6a40,.94),barkMat=std(0x605044,.95);
  const baseCity=buildCity;
  buildCity=function(){baseCity();for(const b of blds)building(b);for(const k of cores)core(k);
@@ -2675,9 +2800,10 @@ const Art=(()=>{
   }
   for(const l of lamps)if(l.art){const visible=q!=='low'&&l.g.position.distanceToSquared(cam.position)<(q==='high'?48:30)**2;l.art.visible=visible;for(const child of l.g.children)if(child!==l.art)child.visible=!visible;}
   for(const b of blds)if(b.artTrim)b.artTrim.visible=!b.dead&&!b.frame&&q!=='low';
-  for(const c of civs){const a=c.artCiv;if(!a)continue;const near=c.g.position.distanceToSquared(cam.position)<65*65&&q!=='low';a.v.visible=near;for(const child of c.bod.children)if(child!==a.v)child.visible=!near;
+  for(const c of civs){const a=c.artCiv;if(!a)continue;const near=c.g.position.distanceToSquared(cam.position)<65*65&&q!=='low';a.v.visible=near;for(const child of c.bod.children)if(child!==a.v&&child!==(c.real&&c.real.holder))child.visible=!near;
    if(near)civPose(c,a,dt);
   }
+  updRealCivs(dt);
   for(const v of mixers){const f=v.f;const key=f.chan?'Channel':f.guard?'Guard':f.swing>0?'Attack'+(f.swingK+1):!f.onGround?'Jump':f.dashT>0||Math.hypot(f.inp.x,f.inp.z)>.15?'Run':'Idle';const action=v.actions[key]||v.actions.Idle||Object.values(v.actions)[0];
    if(action&&action!==v.active){if(v.active)v.active.fadeOut(.08);action.reset().fadeIn(.08).play();v.active=action}
    if(action&&key==='Run')action.timeScale=f.dashT>0?1.6:clamp(.5+Math.hypot(f.vx||0,f.vz||0)/11,.6,1.6);v.mixer.update(dt);
