@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>都市亂鬥｜寫實街區 P1</title>
+<meta name="claude:search" content="A 3D mobile-browser brawler prototype set in a 300-metre modern city at dusk: a hero and a villain fight among buildings, street lamps and fleeing civilians. Each side fills its gauge by playing its role: the villain by wrecking buildings and hurting people, the hero by rescuing civilians, stabilising damaged buildings and resolving disasters. A chaos cube appears mid-round and wins the round for whoever activates it with a full gauge. Superhero arena fighter, sandbox city battle.">
+
+
+<style>
+:root{--bg:#140f22;--ink:#f6f1e7;--hero:#ffc93c;--vil:#ff5a36;--panel:rgba(14,10,26,.78);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;min-width:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 'Noto Sans TC',system-ui,sans-serif;touch-action:none}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#app{position:fixed;inset:0;overflow:hidden}
+@media (orientation:portrait){#app{inset:auto;top:0;left:100%;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}}
+#game{position:fixed;inset:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<style>
+:root{--bg:#0b121a;--ink:#edf1f5;--hero:#eec768;--vil:#ff815e;--panel:rgba(10,18,25,.84);--line:rgba(210,225,234,.24)}
+body{font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif}
+.over{background:linear-gradient(100deg,rgba(9,16,23,.97) 0%,rgba(12,21,30,.91) 44%,rgba(10,17,23,.69) 100%);}
+.over h1{font-weight:850;letter-spacing:.04em}.over h1 em{color:#eec768}.tag{color:#d7bb80;opacity:.97}
+.role,.modes button{background:#111c25;border-radius:8px}.role[aria-pressed=true]{background:#24303a;border-color:var(--c)}
+.go{background:#eec768;border-radius:8px;font-weight:800}.go:hover{background:#ffe19e}
+.side,#mid{border-radius:7px;backdrop-filter:blur(4px)}#btns button{background:rgba(9,18,25,.78);border:1px solid var(--line)}#radar{border:1px solid #7d8a90}
+.artQuality{display:flex;gap:6px;align-items:center;margin:6px 0 9px;font-size:12px;color:#c4cdd5}.artQuality button{background:#101c25;border:1px solid #43535d;border-radius:5px;font-size:12px;padding:3px 10px}.artQuality button[aria-pressed=true]{background:#34505e;border-color:#eec768;color:#ffe8b8}
+#artFps{position:absolute;top:76px;right:12px;color:#fff;font-size:10px;z-index:1;background:#14212bb8;padding:2px 6px;border-radius:4px;pointer-events:none}
+@media (orientation:portrait){#artFps{top:76px}}
+</style>
+<!--
+Third-party asset credits:
+Poly Haven (CC0): asphalt_02, concrete_wall_005, concrete_pavers_02, brick_wall_08,
+urban_street_01, street_lamp_01 (decimated mobile derivative), painted_wooden_bench.
+https://polyhaven.com/license
+Three.js r128, GLTFLoader and RGBELoader: MIT License
+Copyright (c) 2010-2021 Three.js Authors
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+--><style>.go:disabled{opacity:.62;cursor:wait}</style></head>
+<body>
+<div id="app">
+<div id="game"></div><div id="artFps" hidden>-- FPS</div>
+
+<style>
+#hud{position:fixed;left:0;right:0;top:0;display:grid;grid-template-columns:minmax(0,260px) auto minmax(0,260px);justify-content:space-between;gap:10px;padding:8px 14px 0;pointer-events:none}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:5px 10px}
+.side b{font-weight:900;font-size:15px}
+.side small{opacity:.7;font-size:13px;margin-inline-start:6px}
+.bar{height:9px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;width:100%;transition:width .15s}
+.hp i{background:#7be08a}
+.g i{width:0}
+#pH .g i{background:var(--hero)}#pV .g i{background:var(--vil)}
+#pH b{color:var(--hero)}#pV b{color:var(--vil)}
+#pV{text-align:end}#pV .bar i{margin-inline-start:auto}
+.frz i{background:#8aa8ff!important}
+#mid{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px 12px;text-align:center;line-height:1.25}
+#timer{font-size:22px;font-weight:900;display:block}
+#mid span{font-size:13px;opacity:.85;display:block}
+#phase{color:#fff;font-weight:700;opacity:1!important}
+#toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);display:grid;gap:4px;justify-items:center;pointer-events:none}
+#toast div{background:var(--panel);border-radius:20px;padding:2px 14px;font-size:14px;font-weight:700;animation:up 1.6s forwards;white-space:nowrap}
+@keyframes up{0%{opacity:0;transform:translateY(8px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}
+#banner{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;font-size:clamp(30px,5vmax,58px);font-weight:900;text-shadow:0 4px 24px #000;text-align:center;line-height:1.15}
+#banner small{display:block;font-size:16px;font-weight:500;opacity:.9;margin-top:8px}
+#chan{position:fixed;left:50%;bottom:38%;transform:translateX(-50%);width:220px;text-align:center;pointer-events:none;font-size:14px;font-weight:700}
+#chan .bar{height:12px}#chan i{background:#fff;width:0}
+#radar{position:fixed;left:14px;top:72px;width:100px;height:100px;border-radius:50%;background:rgba(14,10,26,.62);border:1px solid var(--line);pointer-events:none}
+</style>
+<div id="hud" hidden>
+  <div class="side" id="pH"><b>熾光</b><small>英雄</small>
+    <div class="bar hp"><i id="hpH"></i></div><div class="bar g" id="gbH"><i id="gH"></i></div></div>
+  <div id="mid"><b id="timer">240</b><span id="phase">角色扮演期</span><span id="rnd">第1回合　0 : 0</span><span id="civ">市民 0</span></div>
+  <div class="side" id="pV"><small>反派</small><b>鏽王</b>
+    <div class="bar hp"><i id="hpV"></i></div><div class="bar g" id="gbV"><i id="gV"></i></div></div>
+</div>
+<div id="toast"></div>
+<div id="banner"></div>
+<div id="xhair"></div>
+<style>#xhair{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.55);pointer-events:none}#hud[hidden]~#xhair{display:none}</style>
+<div id="chan" hidden><span id="chanT">啟動魔方</span><div class="bar"><i id="chanB"></i></div></div>
+<div id="liftP" hidden><b>選擇樓層</b><button data-y="18">頂樓</button><button data-y="9">2F</button><button data-y="0">1F</button></div>
+<style>#liftP{position:fixed;right:245px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;background:rgba(10,14,18,.78);padding:8px;border-radius:12px;z-index:30;text-align:center;color:#fff;font-size:12px}#liftP[hidden]{display:none!important}#liftP button{width:58px;height:40px;border-radius:20px;border:2px solid #9ad8ff;background:#1b2630;color:#fff;font-weight:700;font-size:15px}#liftP button.cur{background:#9ad8ff;color:#0b1218}</style>
+<canvas id="radar" width="220" height="220" hidden></canvas>
+
+<style>
+#lookZone{position:fixed;right:0;top:70px;bottom:0;width:50%;touch-action:none}
+#ctl{position:fixed;inset:auto 0 0 0;height:72%;pointer-events:none}
+#stickZone{position:absolute;left:0;bottom:0;width:42%;height:100%;pointer-events:auto}
+#stick{position:absolute;width:110px;height:110px;border-radius:50%;border:2px solid var(--line);background:rgba(255,255,255,.06);left:34px;bottom:18px}
+#knob{position:absolute;left:30px;top:30px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.35);transition:background .12s,box-shadow .12s}
+#stick{transition:border-color .12s,box-shadow .12s,background .12s}
+#stick.sprint{border-color:#ffb347;background:rgba(255,150,40,.16);box-shadow:0 0 16px 3px rgba(255,150,40,.7),inset 0 0 12px rgba(255,170,60,.5)}
+#stick.sprint #knob{background:rgba(255,176,70,.9);box-shadow:0 0 14px 4px rgba(255,150,40,.85)}
+#stick::after{content:'衝刺';position:absolute;left:50%;top:-40px;transform:translateX(-50%);font:700 13px/1 sans-serif;color:#ffc46b;letter-spacing:2px;text-shadow:0 0 6px rgba(255,140,30,.9),0 1px 2px #000;opacity:0;transition:opacity .12s;pointer-events:none;white-space:nowrap}
+#stick.sprint::after{opacity:1}
+#btns{position:absolute;right:20px;bottom:14px;display:grid;grid-template-areas:'ult spec ctx' 'guard jump atk' 'dodge . atk';gap:8px;pointer-events:auto;align-items:center;justify-items:center;z-index:1}
+#btns button{width:56px;height:56px;border-radius:50%;border:2px solid var(--line);background:var(--panel);font-weight:900;font-size:14px;touch-action:none;line-height:1.1;padding:0}
+#bUlt{grid-area:ult}#bSpec{grid-area:spec}#bCtx{grid-area:ctx;visibility:hidden;border-color:#fff!important;font-size:12px!important}#bGuard{grid-area:guard}#bJump{grid-area:jump}#bAtk{grid-area:atk;width:78px!important;height:78px!important}#bDodge{grid-area:dodge}
+#bUlt{opacity:.45}
+#bUlt.ready{opacity:1;border-color:#fff;box-shadow:0 0 22px var(--glow,#fff);animation:pulse 1s infinite alternate}
+@keyframes pulse{to{transform:scale(1.08)}}
+</style>
+<div id="lookZone" hidden></div>
+<div id="ctl" hidden>
+  <div id="stickZone"><div id="stick"><div id="knob"></div></div></div>
+  <div id="btns"><button id="bUlt">必殺</button><button id="bSpec">威脅</button><button id="bCtx">上樓</button><button id="bGuard">防禦</button><button id="bJump">跳躍</button><button id="bAtk">攻擊</button><button id="bDodge">閃避</button></div>
+</div>
+
+<style>
+.over{position:fixed;inset:0;overflow:auto;background:radial-gradient(120% 80% at 50% 0%,#3a2658 0%,#140f22 60%);display:grid;place-items:center;padding:14px 20px}
+.card{width:min(900px,100%)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:center}
+@media (max-width:640px) and (min-height:641px){.cols{grid-template-columns:minmax(0,1fr)}}
+.over h1{font-size:clamp(34px,6vmax,50px);line-height:1.05;margin:0;font-weight:900}
+.over h1 em{font-style:normal;color:var(--vil)}
+.tag{font-size:13px;opacity:.7;margin:4px 0 10px}
+.over p{margin:0;opacity:.9;font-size:14px}
+.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.role{border:2px solid var(--line);border-radius:14px;background:rgba(255,255,255,.04);padding:8px 10px;text-align:start}
+.role b{font-size:17px;font-weight:900;display:block}
+.role span{font-size:12px;opacity:.85;display:block;margin-top:2px;line-height:1.45}
+.role[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+.role.h{--c:var(--hero)}.role.h b{color:var(--hero)}
+.role.v{--c:var(--vil)}.role.v b{color:var(--vil)}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.modes button{border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04);padding:6px 8px;text-align:start;min-height:44px;font-size:14px}
+.modes button[aria-pressed=true]{border-color:#fff;background:rgba(255,255,255,.1)}
+.modes button:disabled{opacity:.45;cursor:default}
+.modes small{opacity:.7;display:block}
+.go{width:100%;min-height:46px;border:0;border-radius:14px;background:var(--hero);color:#1b1205;font-weight:900;font-size:18px}
+.keys{font-size:12px;opacity:.6;margin-top:6px}
+</style>
+<div class="over" id="menu">
+  <div class="card"><div class="cols"><div>
+    <h1>都市亂鬥<em>.</em></h1>
+    <div class="tag">P1.3 測試版 · Atrium 玻璃辦公核心大樓</div>
+    <p>300 公尺見方的城市，1 對 1，三戰兩勝，每回合 4 分鐘。演好你的身分來集氣：反派靠破壞與傷人，英雄靠救人、救災、加固危樓。中央廣場的兩棟三層核心大樓可以進入：大廳有承重柱和市民，有可破壞的電梯（2.5 秒上頂樓）和樓梯（約 12 秒），玻璃帷幕可以破窗進出。打倒對手就贏；第 110 秒起，混沌魔方大多會出現在核心大樓的頂樓停機坪，量表全滿時站上去讀條啟動，也能直接拿下這回合。被毀的城市不會復原，市民一回合比一回合少。</p>
+  </div><div>
+    <div class="roles">
+      <button class="role h" data-r="h" aria-pressed="true"><b>熾光</b><span>英雄・救援市民 +25、救災 +30<br>加固危樓 +20・誤傷市民 −25 並凍結集氣<br>脫戰自然回氣較快</span></button>
+      <button class="role v" data-r="v" aria-pressed="false"><b>鏽王</b><span>反派・傷害市民 +10、摧毀建築 +20<br>撞倒路燈 +8、引爆災害 +15<br>特殊：威脅市民集合當人質</span></button>
+    </div>
+    <div class="modes">
+      <button data-m="ai" aria-pressed="true">單人對戰 AI<small>1 對 1</small></button>
+      <button disabled>好友房連線<small>製作中</small></button>
+      <button disabled>多人混戰<small>製作中</small></button>
+    </div>
+    <div class="artQuality" aria-label="畫質">畫質 <button data-art-quality="low">低</button><button data-art-quality="balanced" aria-pressed="true">標準</button><button data-art-quality="high">高</button></div><button class="go" id="go" disabled>正在載入 3D 場景…</button><div id="loadStatus" role="status" style="font-size:12px;color:#ffdcb7;margin-top:6px">首次開啟請稍候。</div>
+    <div class="keys">手機：左搖桿移動（推到底＝衝刺），右半螢幕拖曳轉視角（點兩下回正）。電腦：WASD、按住 C 衝刺、Q/E 轉視角、J 攻擊、K 閃避、Shift 防禦、空白鍵 跳躍、F 特殊、R 電梯／啟動魔方、L 必殺。畫面固定橫向。</div>
+  </div></div></div>
+</div>
+<div class="over" id="end" hidden>
+  <div class="card" style="text-align:center;width:min(520px,100%)">
+    <h1 id="endT">勝利</h1>
+    <p id="endS" class="tag" style="font-size:16px"></p>
+    <button class="go" id="again">再來一場</button>
+  </div>
+</div>
+</div>
+
+<script>
+(function(){
+ const btn=document.getElementById("go"), msg=document.getElementById("loadStatus");
+ function report(error){ if(window.urbanFirstFrame && document.getElementById("menu").hidden) {document.getElementById("menu").hidden=false;} btn.disabled=true;btn.textContent="無法啟動 3D 場景";msg.textContent="啟動失敗："+String(error || "未能初始化 WebGL").slice(0,160)+"。請截圖回報，或重新整理再試。"; }
+ window.addEventListener("error",e=>report(e.message||"資源載入失敗"));
+ window.addEventListener("unhandledrejection",e=>report(e.reason?.message||e.reason));
+ setTimeout(()=>{if(!window.urbanFirstFrame&&!msg.textContent.includes("失敗"))msg.textContent="載入時間較長；請確認網路，或重新整理後選擇低畫質。";},12000);
+})();
+</script>
+<script src="./three.js"></script>
+<script src="./GLTFLoader.js"></script>
+<script src="./RGBELoader.js"></script>
+<script src="./BufferGeometryUtils.js"></script>
+<script src="./atrium_parts.js"></script>
+<script src="./assets.js"></script>
+<script src="./assets_bin.js"></script>
+<script src="./firebase-config.js"></script>
+<script src="./game.js"></script>
+
+</body>
+</html>

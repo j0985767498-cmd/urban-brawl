@@ -1,0 +1,1 @@
+window.URBAN_ASSETS={"asphalt":"./assets/asphalt.webp","concrete":"./assets/concrete.webp","brick":"./assets/brick.webp","pavers":"./assets/pavers.webp","pavers_normal":"./assets/pavers_normal.webp","hdr":"./assets/hdr.hdr","lamp":"./assets/lamp.glb","bench":"./assets/bench.glb","fighter":"./assets/fighter.glb"};
