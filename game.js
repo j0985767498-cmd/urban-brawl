@@ -1625,9 +1625,17 @@ const Art=(()=>{
  };
  // Genuine skeletal GLB test model, same rig temporarily used for the two identities.
  const mixers=[];
+ /* mobile safety: GLTFLoader hands JPEG textures over as ImageBitmap + RGBFormat; some phone GPUs/WebKit upload those as black.
+    Redraw them into a canvas (same path as the city's canvas textures) and keep RGBA. */
+ const safeMapC=new WeakMap();
+ function safeMap(t){if(safeMapC.has(t))return safeMapC.get(t);let r=t;try{const im=t.image;if(typeof ImageBitmap!=='undefined'&&im instanceof ImageBitmap&&im.width>0){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);
+  r=new T.CanvasTexture(c);r.flipY=t.flipY;r.encoding=t.encoding;r.wrapS=t.wrapS;r.wrapT=t.wrapT;r.magFilter=t.magFilter;r.minFilter=t.minFilter;r.offset.copy(t.offset);r.repeat.copy(t.repeat);r.name=t.name;if(im.close)try{im.close()}catch(e){}}
+  r.format=T.RGBAFormat;r.needsUpdate=true}catch(e){console.warn('P1: safeMap',e);r=t}safeMapC.set(t,r);return r}
+ { const cp=renderer.capabilities;stats.gpu={webgl2:cp.isWebGL2,floatVertexTextures:cp.floatVertexTextures,maxVertexUniforms:cp.maxVertexUniforms,maxTextures:cp.maxTextures,maxVertexTextures:cp.maxVertexTextures};
+  if(!cp.floatVertexTextures)console.warn('P1: no float vertex textures; skinned bones limited to',Math.floor((cp.maxVertexUniforms-20)/4)) }
  function mountFighter(f,g){
   const model=g.scene;const mixa=!g.animations.some(a=>a.name==='Idle');const height=mixa?(f.team==='h'?1.9:2.05):(f.team==='h'?1.9:2.3);
-  if(mixa){g.animations=MIXANIM.build(model);model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const fix=m=>{m=m.clone();m.metalness=0;m.roughness=Math.max(.55,m.roughness??.7);return m};o.material=Array.isArray(o.material)?o.material.map(fix):fix(o.material)}})}const holder=new T.Group();if(mixa){holder.add(model);normBones(model,height/f.g.scale.y)}else holder.add(normalize(model,height/f.g.scale.y));f.g.add(holder);
+  if(mixa){g.animations=MIXANIM.build(model);model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const fix=m=>{m=m.clone();m.metalness=0;m.roughness=Math.max(.6,m.roughness??.8);if(m.map&&!m.map.image)m.map=null;if(m.map)m.map=safeMap(m.map);if(m.opacity<.05){m.visible=false}else{m.transparent=false;m.opacity=1;m.depthWrite=true}m.color.setRGB(1,1,1);return m};o.material=Array.isArray(o.material)?o.material.map(fix):fix(o.material)}})}const holder=new T.Group();if(mixa){holder.add(model);normBones(model,height/f.g.scale.y)}else holder.add(normalize(model,height/f.g.scale.y));f.g.add(holder);
   for(const child of f.g.children)if(child!==holder)child.visible=false;
   model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;
    if(f.team==='v'&&!mixa){const recolor=m=>{let x=m.clone();if(/armor/i.test(m.name))x.color.set(0x7f4939);if(/identity/i.test(m.name))x.color.set(0xf04822);return x};o.material=Array.isArray(o.material)?o.material.map(recolor):recolor(o.material)}
@@ -1648,7 +1656,7 @@ const Art=(()=>{
   obj.position.x-=off.x;obj.position.y-=off.y;obj.position.z-=off.z;return obj}
  function cloneSkinned(src){const cl=src.clone(true);const a=[],b=[];src.traverse(o=>a.push(o));cl.traverse(o=>b.push(o));
   for(let i=0;i<a.length;i++){const s0=a[i],c0=b[i];if(!s0.isSkinnedMesh)continue;const bones=s0.skeleton.bones.map(x=>b[a.indexOf(x)]);c0.bind(new T.Skeleton(bones,s0.skeleton.boneInverses),s0.bindMatrix)}return cl}
- for(let i=0;i<8;i++)if(hasBin('civ'+i))model('civ'+i,g=>{const sc=g.scene;sc.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=false;const fix=m=>{m=m.clone();m.metalness=0;m.roughness=Math.max(.6,m.roughness??.8);return m};o.material=Array.isArray(o.material)?o.material.map(fix):fix(o.material)}});
+ for(let i=0;i<8;i++)if(hasBin('civ'+i))model('civ'+i,g=>{const sc=g.scene;sc.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=false;const fix=m=>{m=m.clone();m.metalness=0;m.roughness=Math.max(.6,m.roughness??.8);if(m.map&&!m.map.image)m.map=null;if(m.map)m.map=safeMap(m.map);if(m.opacity<.05){m.visible=false}else{m.transparent=false;m.opacity=1;m.depthWrite=true}m.color.setRGB(1,1,1);return m};o.material=Array.isArray(o.material)?o.material.map(fix):fix(o.material)}});
    const clips=MIXANIM.build(sc);civTpl.push({sc,clips});stats.realCivTemplates=civTpl.length});
  function realFor(c,i){if(c.real!==undefined)return c.real;if(!civTpl.length)return null;const tp=civTpl[(c.tplI??(c.tplI=(Math.random()*civTpl.length)|0))%civTpl.length];
   const m=cloneSkinned(tp.sc);const h=1.62+Math.random()*.2;const holder=new T.Group();holder.add(m);normBones(m,h);holder.visible=false;c.bod.add(holder);
