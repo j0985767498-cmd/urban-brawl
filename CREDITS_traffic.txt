@@ -1,0 +1,29 @@
+都市亂鬥 — 交通載具與台灣街景素材署名 (traffic_bin.js)
+=====================================================
+All models below are CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/).
+They were converted offline for three.js r128: material extensions removed (transmission / clearcoat / ior /
+emissive_strength / specular), material colours baked into vertex colours, normal / roughness / emissive maps dropped,
+textures resized to <= 512 px (JPEG), meshes decimated (cars <= 8000, scooters <= 3000, props <= 1500 triangles),
+node hierarchy (wheel / steer / fork / door / digit nodes) kept.
+
+Traffic_Drive pack — vehicles (source: tevy.dev, CC0 1.0)
+  family-sedan        https://tevy.dev/models/family-sedan
+  city-taxi           https://tevy.dev/models/city-taxi        (paint recoloured to Taiwan taxi yellow; seat-lace decal removed)
+  non-step-city-bus   https://tevy.dev/models/non-step-city-bus
+  cargo-hauler-van    https://tevy.dev/models/cargo-hauler-van (logo / tag decals removed, hexagon logo + glyphs painted out of the body texture)
+  motor-scooter       https://tevy.dev/models/motor-scooter
+  delivery-scooter    https://tevy.dev/models/delivery-scooter
+  touring-scooter     https://tevy.dev/models/motor-scooter    (same base model, recoloured + windscreen, per pack Sources.csv)
+
+TW_Street pack — street furniture
+  horizontal-traffic-signal  https://tevy.dev/models/horizontal-traffic-signal  (CC0 1.0)
+  walk-signal                https://tevy.dev/models/walk-signal                (CC0 1.0)
+  bus-stop                   https://tevy.dev/models/bus-stop                   (CC0 1.0)
+  subway-entrance            https://tevy.dev/models/subway-entrance            (CC0 1.0)
+  street-food-stall-cart     https://tevy.dev/models/street-food-stall-cart     (CC0 1.0)
+  power_box_01               https://polyhaven.com/a/power_box_01               (Poly Haven, CC0 1.0)
+  dual-bin, arcade-shutter, walk-countdown — original models of the 都市亂鬥 TW_Street pack
+                             (urn:urban-brawl:original:*), CC0 1.0
+
+Localised labels (公車站 / 捷運 MRT 出口 / 攤販招牌 / 垃圾分類) are drawn at runtime on a canvas; all names are fictional.
+The walk-countdown digits follow the pack's countdown.js segment masks.

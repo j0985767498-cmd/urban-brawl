@@ -37,6 +37,15 @@ Third-party asset credits:
 Poly Haven (CC0): asphalt_02, concrete_wall_005, concrete_pavers_02, brick_wall_08,
 urban_street_01, street_lamp_01 (decimated mobile derivative), painted_wooden_bench.
 https://polyhaven.com/license
+Incident assets (INC): tevy.dev models (CC0 1.0, https://tevy.dev/models/<name>: wrecked-sedan, wrecked-pickup, burnt-truck-cab,
+fire-engine, ambulance, fire-hydrant, traffic-cone, road-barrier, guardrail-section, fire-extinguisher) and Incident_Flipbooks
+(flame/smoke/spark/dust, CC0 1.0). Full list: credits_incident.csv
+Restaurant (MAP01 corner bistro) interior assets: "Amazon Lumberyard Bistro", Amazon Lumberyard (2017), via NVIDIA ORCA,
+https://developer.nvidia.com/orca/amazon-lumberyard-bistro , licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/);
+modified: extracted bar/cabinets/chairs/tables/stools/lamps/fans/paintings, decimated, converted (FBX2glTF, meshoptimizer), textures resized.
+Poly Haven (CC0): dining_chair_02, dining_table, round_wooden_table_01, potted_plant_02, outdoor_table_chair_set_01, hanging_industrial_lamp,
+industrial_wall_lamp, modern_ceiling_lamp_01; textures concrete_debris, cracked_concrete, rubble.
+cannon-es (MIT License, Copyright (c) 2020 Marco Fugaro / Poimandres; originally cannon.js (c) 2015 Stefan Hedman).
 Three.js r128, GLTFLoader and RGBELoader: MIT License
 Copyright (c) 2010-2021 Three.js Authors
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -54,7 +63,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
---><style>.go:disabled{opacity:.62;cursor:wait}</style></head>
+--><style>.go:disabled{opacity:.62;cursor:wait}.credits{margin-top:6px;font-size:12px;opacity:.85}.credits summary{cursor:pointer;color:#d7bb80}.credits p{font-size:11.5px!important;margin:4px 0!important;line-height:1.45}.credits a{color:#9ad8ff}.credits *{-webkit-user-select:text;user-select:text}</style></head>
 <body>
 <div id="app">
 <div id="game"></div><div id="artFps" hidden>-- FPS</div>
@@ -112,17 +121,19 @@ THE SOFTWARE.
 #stick.sprint #knob{background:rgba(255,176,70,.9);box-shadow:0 0 14px 4px rgba(255,150,40,.85)}
 #stick::after{content:'衝刺';position:absolute;left:50%;top:-40px;transform:translateX(-50%);font:700 13px/1 sans-serif;color:#ffc46b;letter-spacing:2px;text-shadow:0 0 6px rgba(255,140,30,.9),0 1px 2px #000;opacity:0;transition:opacity .12s;pointer-events:none;white-space:nowrap}
 #stick.sprint::after{opacity:1}
-#btns{position:absolute;right:20px;bottom:14px;display:grid;grid-template-areas:'ult spec ctx' 'guard jump atk' 'dodge . atk';gap:8px;pointer-events:auto;align-items:center;justify-items:center;z-index:1}
+#btns{position:absolute;right:20px;bottom:14px;display:grid;grid-template-areas:'ult . ctx' 'guard jump atk' 'dodge . atk';gap:8px;pointer-events:auto;align-items:center;justify-items:center;z-index:1}
 #btns button{width:56px;height:56px;border-radius:50%;border:2px solid var(--line);background:var(--panel);font-weight:900;font-size:14px;touch-action:none;line-height:1.1;padding:0}
-#bUlt{grid-area:ult}#bSpec{grid-area:spec}#bCtx{grid-area:ctx;visibility:hidden;border-color:#fff!important;font-size:12px!important}#bGuard{grid-area:guard}#bJump{grid-area:jump}#bAtk{grid-area:atk;width:78px!important;height:78px!important}#bDodge{grid-area:dodge}
+#bUlt{grid-area:ult}#bCtx{grid-area:ctx;border-color:#fff!important;font-size:12px!important}#bGuard{grid-area:guard}#bJump{grid-area:jump}#bAtk{grid-area:atk;width:78px!important;height:78px!important}#bDodge{grid-area:dodge}
 #bUlt{opacity:.45}
+/* 通用情境鍵：常駐、位置固定；不可用時淡化（仍可按但不會觸發任何動作），冷卻中半透明 */
+#bCtx.ctxOff{opacity:.28;border-color:var(--line)!important}#bCtx.ctxCd{opacity:.5}
 #bUlt.ready{opacity:1;border-color:#fff;box-shadow:0 0 22px var(--glow,#fff);animation:pulse 1s infinite alternate}
 @keyframes pulse{to{transform:scale(1.08)}}
 </style>
 <div id="lookZone" hidden></div>
 <div id="ctl" hidden>
   <div id="stickZone"><div id="stick"><div id="knob"></div></div></div>
-  <div id="btns"><button id="bUlt">必殺</button><button id="bSpec">威脅</button><button id="bCtx">上樓</button><button id="bGuard">防禦</button><button id="bJump">跳躍</button><button id="bAtk">攻擊</button><button id="bDodge">閃避</button></div>
+  <div id="btns"><button id="bUlt">必殺</button><button id="bCtx">情境</button><button id="bGuard">防禦</button><button id="bJump">跳躍</button><button id="bAtk">攻擊</button><button id="bDodge">閃避</button></div>
 </div>
 
 <style>
@@ -157,7 +168,7 @@ THE SOFTWARE.
   </div><div>
     <div class="roles">
       <button class="role h" data-r="h" aria-pressed="true"><b>熾光</b><span>英雄・救援市民 +25、救災 +30<br>加固危樓 +20・誤傷市民 −25 並凍結集氣<br>脫戰自然回氣較快</span></button>
-      <button class="role v" data-r="v" aria-pressed="false"><b>鏽王</b><span>反派・傷害市民 +10、摧毀建築 +20<br>撞倒路燈 +8、引爆災害 +15<br>特殊：威脅市民集合當人質</span></button>
+      <button class="role v" data-r="v" aria-pressed="false"><b>鏽王</b><span>反派・傷害市民 +10、摧毀建築 +20<br>撞倒路燈 +8、引爆災害 +15<br>情境鍵：威脅市民集合當人質</span></button>
     </div>
     <div class="modes">
       <button data-m="ai" aria-pressed="true">單人對戰 AI<small>1 對 1</small></button>
@@ -165,9 +176,26 @@ THE SOFTWARE.
       <button disabled>多人混戰<small>製作中</small></button>
     </div>
     <div class="artQuality" aria-label="畫質">畫質 <button data-art-quality="low">低</button><button data-art-quality="balanced" aria-pressed="true">標準</button><button data-art-quality="high">高</button></div><button class="go" id="go" disabled>正在載入 3D 場景…</button><div id="loadStatus" role="status" style="font-size:12px;color:#ffdcb7;margin-top:6px">首次開啟請稍候。</div>
-    <div class="keys">手機：左搖桿移動（推到底＝衝刺），右半螢幕拖曳轉視角（點兩下回正）。電腦：WASD、按住 C 衝刺、Q/E 轉視角、J 攻擊、K 閃避、Shift 防禦、空白鍵 跳躍、F 特殊、R 電梯／啟動魔方、L 必殺。畫面固定橫向。</div>
+    <div class="keys">手機：左搖桿移動（推到底＝衝刺），右半螢幕拖曳轉視角（點兩下回正），右上白框「情境鍵」會依情境變成疏散／威脅／處決／電梯／啟動魔方。電腦：WASD、按住 C 衝刺、Q/E 轉視角、J 攻擊、K 閃避、Shift 防禦、空白鍵 跳躍、R 或 F 情境鍵（啟動魔方／電梯／處決／疏散・威脅，依當下情境）、L 必殺。畫面固定橫向。</div>
+    <!-- [CREDITS] 素材授權（ACCAD 動捕為 CC BY 3.0，需保留署名；詳見 CREDITS.md） -->
+    <details class="credits"><summary>關於・素材授權</summary>
+    <p><b>人物動作</b>：Open Motion Project by ACCAD/The Ohio State University（<a href="https://accad.osu.edu/research/motion-lab/mocap-system-and-data" target="_blank" rel="noopener">accad.osu.edu</a>），授權 <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>；已轉成 Mixamo 骨架、修正根方向與著地、剪輯、循環、調速、降取樣與量化，並重定向到遊戲角色。另含 Quaternius / KinemIQ 動作（CC0）。</p>
+    <p><b>音效</b>：Freesound、OpenGameArt 的 CC0 錄音（作者見 CREDITS.md），已剪輯並轉為單聲道 MP3。警笛非台灣實錄。</p>
+    <p><b>其他</b>：Poly Haven（CC0）材質與模型；Three.js r128（MIT）。完整清單見 CREDITS.md。</p></details>
   </div></div></div>
 </div>
+<!-- [REST] 素材署名（設定/關於）：Bistro CC BY 4.0 -->
+<style>#bCred{position:fixed;left:10px;bottom:8px;z-index:60;font-size:11px;padding:3px 9px;border-radius:12px;border:1px solid var(--line);background:rgba(9,18,25,.7);color:#dfe6ea}
+#credBox{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(5,9,13,.72)}#credBox>div{width:min(620px,92vw);max-height:84vh;overflow:auto;background:#0d1720;border:1px solid var(--line);border-radius:10px;padding:14px 18px;font-size:13px;line-height:1.6}
+#credBox a{color:#9fd3ff}#credBox h3{margin:.1em 0 .5em}</style>
+<button id="bCred" type="button">素材署名</button>
+<div id="credBox" hidden><div><h3>素材署名與授權</h3>
+<p><b>街角餐廳（MAP01 中央廣場北側）室內素材</b>：Amazon Lumberyard Bistro, Amazon Lumberyard (2017), via NVIDIA ORCA, <a href="https://developer.nvidia.com/orca/amazon-lumberyard-bistro" target="_blank" rel="noopener">developer.nvidia.com/orca/amazon-lumberyard-bistro</a>，授權 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。經修改：擷取吧台、餐椅、餐桌、吧台椅、燈具、吊扇、畫作，降面、轉檔、貼圖縮小。</p>
+<p><b>Poly Haven（CC0）</b>：dining_chair_02、dining_table、round_wooden_table_01、potted_plant_02、outdoor_table_chair_set_01、hanging_industrial_lamp、industrial_wall_lamp、modern_ceiling_lamp_01；貼圖 concrete_debris、cracked_concrete、rubble；以及城市街道/牆面貼圖（asphalt_02、concrete_wall_005、concrete_pavers_02、brick_wall_08 等）。</p>
+<p><b>程式庫</b>：three.js r128、GLTFLoader、RGBELoader（MIT）、cannon-es（MIT）。</p>
+<p style="text-align:right"><button type="button" id="credX">關閉</button></p></div></div>
+<script>(function(){var b=document.getElementById('bCred'),c=document.getElementById('credBox');b.onclick=function(){c.hidden=false};document.getElementById('credX').onclick=function(){c.hidden=true};
+setInterval(function(){var m=document.getElementById('menu'),p=document.getElementById('pauseP');b.hidden=!((m&&!m.hidden)||(p&&!p.hidden&&p.offsetParent))},500)})();</script>
 <div class="over" id="end" hidden>
   <div class="card" style="text-align:center;width:min(520px,100%)">
     <h1 id="endT">勝利</h1>
@@ -193,7 +221,15 @@ THE SOFTWARE.
 <script src="./atrium_parts.js"></script>
 <script src="./assets.js"></script>
 <script src="./assets_bin.js"></script>
+<script src="./traffic_bin.js"></script>
+<script src="./anim_bin.js"></script>
+<script src="./audio_bin.js"></script>
+<script src="./city_bin.js"></script>
 <script src="./firebase-config.js"></script>
+<script src="./cannon.min.js"></script>
+<script src="./bistro_mats.js"></script>
+<script src="./rest_bin.js"></script>
+<script src="./rest_engine.js"></script>
 <script src="./game.js"></script>
 
 </body>
