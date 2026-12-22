@@ -1,0 +1,37 @@
+﻿# 都市亂鬥 事故素材署名（INC 區塊）。模型：tevy.dev，CC0 1.0；特效序列圖：Incident_Flipbooks，CC0 1.0。fire-station 未在本圖使用。
+# 遊戲內使用：URBAN_BIN.inc_*（assets_bin.js，由 _pkg2/fire_rescue/Rescue 相容版再降面轉檔）、assets/fx/*.webp（flipbook 縮為 768/576px）
+
+## 事故素材包 Sources.csv（原樣）
+編號,中文名稱,檔名,適用地圖,網格,三角面,X,Y,Z,來源,授權
+INC01,救護車,ambulance.glb,全圖,31,34186,2.550,3.012,7.285,https://tevy.dev/models/ambulance,CC0 1.0
+INC02,燒毀貨車頭,burnt-truck-cab.glb,03/04,11,20242,4.184,3.541,6.136,https://tevy.dev/models/burnt-truck-cab,CC0 1.0
+INC03,消防車,fire-engine.glb,全圖,60,72922,3.210,3.682,10.525,https://tevy.dev/models/fire-engine,CC0 1.0
+INC04,滅火器,fire-extinguisher.glb,全圖,5,16178,0.256,0.530,0.167,https://tevy.dev/models/fire-extinguisher,CC0 1.0
+INC05,消防栓,fire-hydrant.glb,全圖,1,4425,0.388,0.828,0.363,https://tevy.dev/models/fire-hydrant,CC0 1.0
+INC06,消防局,fire-station.glb,05,61,15024,30.835,18.400,32.000,https://tevy.dev/models/fire-station,CC0 1.0
+INC07,道路護欄,guardrail-section.glb,01/03/04,1,5772,4.320,0.901,0.281,https://tevy.dev/models/guardrail-section,CC0 1.0
+INC08,道路封鎖架,road-barrier.glb,全圖,1,792,4.708,1.610,0.320,https://tevy.dev/models/road-barrier,CC0 1.0
+INC09,交通錐,traffic-cone.glb,全圖,1,1679,0.380,0.750,0.380,https://tevy.dev/models/traffic-cone,CC0 1.0
+INC10,受損皮卡,wrecked-pickup.glb,03/04,19,28352,2.246,1.836,5.659,https://tevy.dev/models/wrecked-pickup,CC0 1.0
+INC11,受損轎車（沿用）,wrecked-sedan.glb,01/04,8,37308,3.012,1.738,4.673,https://tevy.dev/models/wrecked-sedan,CC0 1.0
+
+## Fire_Rescue_Lite Sources.csv（原樣）
+檔案,三角面,X公尺,Y公尺,Z公尺,授權,來源,節點,備註
+Rescue/ambulance.glb,19962,2.541,3.012,7.281,CC0 1.0,https://tevy.dev/models/ambulance,door_L_fittings; door_L_mesh; door_L; door_R_fittings; door_R_mesh; door_R; door_rear_L_fittings; door_rear_L_mesh; door_rear_L; door_rear_R_fittings; door_rear_R_mesh; door_rear_R; door_side_fittings; door_side_mesh; door_side; wheel_FL_mesh; wheel_FL; wheel_FR_mesh; wheel_FR; wheel_RL_mesh; wheel_RL; wheel_RR_mesh; wheel_RR,
+Rescue/burnt-truck-cab.glb,19978,4.184,3.541,6.136,CC0 1.0,https://tevy.dev/models/burnt-truck-cab,door_L_fittings; door_L_mesh; door_L; door_R_fittings; door_R_mesh; door_R,
+Rescue/fire-engine.glb,19882,3.201,3.682,10.517,CC0 1.0,https://tevy.dev/models/fire-engine,door_FL_fittings; door_FL_mesh; door_FL; door_FR_fittings; door_FR_mesh; door_FR; door_RL_fittings; door_RL_mesh; door_RL; door_RR_fittings; door_RR_mesh; door_RR; wheel_FL_mesh; wheel_FL; wheel_FR_mesh; wheel_FR; wheel_ML_mesh; wheel_ML; wheel_MR_mesh; wheel_MR; wheel_RL_mesh; wheel_RL; wheel_RR_mesh; wheel_RR,
+Rescue/fire-extinguisher.glb,2985,0.256,0.530,0.166,CC0 1.0,https://tevy.dev/models/fire-extinguisher,,
+Rescue/fire-hydrant.glb,2990,0.388,0.828,0.363,CC0 1.0,https://tevy.dev/models/fire-hydrant,,
+Rescue/fire-station.glb,15024,30.835,18.400,32.000,CC0 1.0,https://tevy.dev/models/fire-station,,建築整體／整套零件，需分區使用
+Rescue/guardrail-section.glb,2989,4.320,0.901,0.281,CC0 1.0,https://tevy.dev/models/guardrail-section,,
+Rescue/road-barrier.glb,792,4.708,1.610,0.320,CC0 1.0,https://tevy.dev/models/road-barrier,,
+Rescue/traffic-cone.glb,1679,0.380,0.750,0.380,CC0 1.0,https://tevy.dev/models/traffic-cone,,
+Rescue/wrecked-pickup.glb,19967,2.246,1.836,5.659,CC0 1.0,https://tevy.dev/models/wrecked-pickup,wheel_FL_mesh; wheel_FL; wheel_FR_mesh; wheel_FR; wheel_RL_mesh; wheel_RL; wheel_RR_mesh; wheel_RR,
+Rescue/wrecked-sedan.glb,19980,3.012,1.738,4.673,CC0 1.0,https://tevy.dev/models/wrecked-sedan,door_FL_mesh; door_FL; door_FR_mesh; door_FR; door_RL_mesh; door_RL; door_RR_mesh; door_RR,
+
+## Incident_Flipbooks Sources.csv（原樣）
+檔案,授權,原始來源,每秒格數,播放方式
+flame.png,CC0 1.0,file:./fx.mjs,24,循環
+dust.png,CC0 1.0,file:./fx.mjs,30,單次
+smoke.png,CC0 1.0,file:./fx.mjs,18,錯開重疊
+spark.png,CC0 1.0,file:./fx.mjs,48,單次
